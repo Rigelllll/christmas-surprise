@@ -45,30 +45,18 @@
     scene.add(new THREE.AmbientLight(0xe7b3ba,1.5));
     const light=new THREE.PointLight(0xffd0a8,90,35); light.position.set(4,8,7); scene.add(light);
     const tree=new THREE.Group(); scene.add(tree); tree.position.y=-3.4;
-    // A shallow snow island anchors the tree without filling the whole background.
-    const island=new THREE.Mesh(new THREE.CylinderGeometry(3.9,3.65,.16,64),new THREE.MeshStandardMaterial({color:0x8f7289,roughness:.95}));
-    island.position.y=-3.53;scene.add(island);
-    const snowcap=new THREE.Mesh(new THREE.CylinderGeometry(3.82,3.9,.09,64),new THREE.MeshStandardMaterial({color:0xf2dce4,roughness:.8,emissive:0x6c3547,emissiveIntensity:.3}));
-    snowcap.position.y=-3.41;scene.add(snowcap);
-    const edgeLights=[];
-    for(let i=0;i<180;i++){const a=i/180*Math.PI*2;edgeLights.push(Math.cos(a)*3.9,-3.44,Math.sin(a)*3.9)}
-    const edgeGeometry=new THREE.BufferGeometry();edgeGeometry.setAttribute('position',new THREE.Float32BufferAttribute(edgeLights,3));
-    scene.add(new THREE.Points(edgeGeometry,new THREE.PointsMaterial({color:0xffbfce,size:.11,transparent:true,opacity:.8,blending:THREE.AdditiveBlending,depthWrite:false})));
-    /** Place a ribbon-wrapped present on the snowy island. */
-    function addPresent(x,z,size,boxColor,turn){
-      const gift=new THREE.Group();gift.position.set(x,-3.36,z);gift.rotation.y=turn;
-      const boxMat=new THREE.MeshStandardMaterial({color:boxColor,roughness:.48,metalness:.18});
-      const ribbonMat=new THREE.MeshStandardMaterial({color:0xffdfb4,roughness:.3,metalness:.5});
-      const box=new THREE.Mesh(new THREE.BoxGeometry(size,size*.72,size),boxMat);box.position.y=size*.36;gift.add(box);
-      const lid=new THREE.Mesh(new THREE.BoxGeometry(size*1.07,size*.13,size*1.07),boxMat);lid.position.y=size*.76;gift.add(lid);
-      const strip1=new THREE.Mesh(new THREE.BoxGeometry(size*.15,size*.86,size*1.08),ribbonMat);strip1.position.y=size*.4;gift.add(strip1);
-      const strip2=new THREE.Mesh(new THREE.BoxGeometry(size*1.08,size*.86,size*.15),ribbonMat);strip2.position.y=size*.4;gift.add(strip2);
-      const bowGeometry=new THREE.TorusGeometry(size*.14,size*.025,6,20);
-      for(const side of [-1,1]){const bow=new THREE.Mesh(bowGeometry,ribbonMat);bow.position.set(side*size*.12,size*.88,0);bow.rotation.set(Math.PI/2,0,side*.4);gift.add(bow)}
-      scene.add(gift);
+    // A diffuse field of reflected starlight fades naturally into the dark ground.
+    const groundStars=[], groundColors=[];
+    for(let i=0;i<4200;i++){
+      const angle=Math.random()*Math.PI*2, radius=Math.pow(Math.random(),.7)*7;
+      groundStars.push(Math.cos(angle)*radius,-3.4+Math.random()*.025,Math.sin(angle)*radius);
+      const brightness=(1-radius/8)*(.2+Math.random()*.8);
+      groundColors.push(brightness,brightness*.68,brightness*.79);
     }
-    addPresent(-3.15,.2,.75,0x8e304f,.35);addPresent(-2.55,1.5,.5,0xc57982,-.4);
-    addPresent(3.05,.4,.7,0xba6277,-.3);addPresent(2.5,1.65,.48,0x84515f,.45);
+    const groundGeometry=new THREE.BufferGeometry();
+    groundGeometry.setAttribute('position',new THREE.Float32BufferAttribute(groundStars,3));
+    groundGeometry.setAttribute('color',new THREE.Float32BufferAttribute(groundColors,3));
+    scene.add(new THREE.Points(groundGeometry,new THREE.PointsMaterial({vertexColors:true,size:.055,transparent:true,opacity:.65,blending:THREE.AdditiveBlending,depthWrite:false})));
     const needles=[]; const colors=[]; const color=new THREE.Color();
     // Each bough is a three-dimensional spray of short needles, layered from top to bottom.
     for(let layer=0;layer<26;layer++){
@@ -99,15 +87,15 @@
     const bulbs=[];
     for(let i=0;i<1200;i++) bulbs.push(...ribbonPoint(i/1199));
     const ribbonCurve=new THREE.CatmullRomCurve3(Array.from({length:1100},(_,i)=>new THREE.Vector3(...ribbonPoint(i/1099))));
-    const ribbonCore=new THREE.Mesh(new THREE.TubeGeometry(ribbonCurve,1400,.025,6,false),new THREE.MeshBasicMaterial({color:0xffb8d5}));
+    const ribbonCore=new THREE.Mesh(new THREE.TubeGeometry(ribbonCurve,1400,.009,6,false),new THREE.MeshBasicMaterial({color:0xffb8d5}));
     tree.add(ribbonCore);
-    const ribbonHalo=new THREE.Mesh(new THREE.TubeGeometry(ribbonCurve,1400,.065,6,false),new THREE.MeshBasicMaterial({color:0xff709e,transparent:true,opacity:.22,blending:THREE.AdditiveBlending,depthWrite:false}));
+    const ribbonHalo=new THREE.Mesh(new THREE.TubeGeometry(ribbonCurve,1400,.025,6,false),new THREE.MeshBasicMaterial({color:0xff709e,transparent:true,opacity:.12,blending:THREE.AdditiveBlending,depthWrite:false}));
     tree.add(ribbonHalo);
     const bg=new THREE.BufferGeometry(); bg.setAttribute('position',new THREE.Float32BufferAttribute(bulbs,3));
     tree.add(new THREE.Points(bg,new THREE.PointsMaterial({color:0xffbdc8,size:.105,map:sprite,transparent:true,opacity:.8,blending:THREE.AdditiveBlending,depthWrite:false})));
     const trailCount=240, trailGeometry=new THREE.BufferGeometry();
     const trailPositions=new Float32Array(trailCount*3); trailGeometry.setAttribute('position',new THREE.BufferAttribute(trailPositions,3));
-    tree.add(new THREE.Points(trailGeometry,new THREE.PointsMaterial({color:0xfff0cf,size:.4,map:sprite,transparent:true,opacity:1,blending:THREE.AdditiveBlending,depthWrite:false})));
+    tree.add(new THREE.Points(trailGeometry,new THREE.PointsMaterial({color:0xfff0cf,size:.23,map:sprite,transparent:true,opacity:.8,blending:THREE.AdditiveBlending,depthWrite:false})));
     const baubles=new THREE.Group(); tree.add(baubles);
     const sphere=new THREE.SphereGeometry(.09,12,10);
     const materials=[new THREE.MeshStandardMaterial({color:0xe8b2a2,metalness:.75,roughness:.19}),new THREE.MeshStandardMaterial({color:0xffdd9b,metalness:.8,roughness:.18}),new THREE.MeshStandardMaterial({color:0xb04760,metalness:.7,roughness:.22})];
