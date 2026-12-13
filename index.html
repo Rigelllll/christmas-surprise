@@ -45,10 +45,7 @@
     .memory-action[hidden]{display:none}
     .gesture-controls{position:absolute;z-index:4;left:18px;bottom:18px;display:none;align-items:flex-start;gap:8px;flex-direction:column}
     body.memories-visible .gesture-controls{display:flex}
-    .gesture-button{padding:10px 16px;font-size:12px}
     .gesture-status{color:#f4dce0;font:12px 'Noto Serif SC',serif;text-shadow:0 1px 8px #000;max-width:260px;line-height:1.5}
-    .music-button{position:absolute;z-index:4;right:18px;top:18px;display:none;padding:10px 16px;font-size:12px}
-    body.tree-visible .music-button{display:block}
     @media(max-width:600px){.top{top:22px}.hint{bottom:12px;right:12px;font-size:9px}.message{bottom:8%}.memory-action{bottom:9%}}
   </style>
 </head>
@@ -59,8 +56,7 @@
   <div class="message"><h1>Merry Christmas</h1><p>小猪，愿你每天都被爱与温暖包围</p><p class="wish">愿你工作顺心，所遇皆美好，往后的每个冬天都有我陪你。</p></div>
   <div class="hint">拖动画面 · 转动圣诞树</div>
   <button class="action memory-action" id="reveal-memories" hidden>加载回忆</button>
-  <div class="gesture-controls"><button class="action gesture-button" id="gesture-toggle">开启手势控制</button><div class="gesture-status" id="gesture-status" aria-live="polite"></div></div>
-  <button class="action music-button" id="music-toggle" aria-pressed="false">播放音乐</button>
+  <div class="gesture-controls"><div class="gesture-status" id="gesture-status" aria-live="polite"></div></div>
   <video id="gesture-video" playsinline muted hidden></video>
   <div class="opening" id="opening"><div class="opening-title">For My Love</div><p>小猪，有一份惊喜等你拆开</p><button class="action" id="open-gift" disabled>正在准备惊喜…</button></div>
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
@@ -201,7 +197,6 @@
     }
     const openGift=document.getElementById('open-gift');
     const revealMemories=document.getElementById('reveal-memories');
-    const musicButton=document.getElementById('music-toggle');
     const melody=[72,76,79,76,74,77,81,77,69,72,76,72,71,74,79,74,72,76,81,76,74,77,81,77,72,76,79,76,71,74,72,null];
     const bass=[48,53,45,43,48,53,48,43];
     let audioContext=null,musicTimer=null,musicPlaying=false,musicStep=0;
@@ -228,15 +223,14 @@
         if(!AudioContextClass)throw new Error('Audio unavailable');
         if(!audioContext)audioContext=new AudioContextClass();
         await audioContext.resume();if(musicPlaying)return;
-        musicPlaying=true;musicButton.textContent='关闭音乐';musicButton.setAttribute('aria-pressed','true');playMusicStep();
-      }catch(error){musicPlaying=false;musicButton.textContent='播放音乐';musicButton.setAttribute('aria-pressed','false')}
+        musicPlaying=true;playMusicStep();
+      }catch(error){musicPlaying=false}
     }
     /** Stop the instrumental loop and suspend audio output. */
     function stopMusic(){
       musicPlaying=false;clearTimeout(musicTimer);musicTimer=null;
-      if(audioContext)audioContext.suspend();musicButton.textContent='播放音乐';musicButton.setAttribute('aria-pressed','false');
+      if(audioContext)audioContext.suspend();
     }
-    musicButton.addEventListener('click',()=>musicPlaying?stopMusic():startMusic());
     openGift.disabled=false;openGift.textContent='领取粑粑的好意';
     openGift.addEventListener('click',()=>{
       startMusic();animate(0);document.body.classList.add('tree-visible');
@@ -247,7 +241,6 @@
       playing=true;requestAnimationFrame(animate);startGestures();
     },{once:true});
 
-    const gestureButton=document.getElementById('gesture-toggle');
     const gestureStatus=document.getElementById('gesture-status');
     const video=document.getElementById('gesture-video');
     let handLandmarker=null,stream=null,gestureActive=false,starting=false,lastVideoTime=-1,lastDetection=0;
@@ -255,7 +248,7 @@
     function stopGestures(){
       gestureActive=false;if(stream){stream.getTracks().forEach(track=>track.stop());stream=null}
       video.srcObject=null;if(handLandmarker){handLandmarker.close();handLandmarker=null}
-      gestureButton.disabled=false;gestureButton.textContent='开启手势控制';gestureStatus.textContent='';scatterTarget=0;
+      gestureStatus.textContent='';scatterTarget=0;
     }
     /** Recognize an open hand or fist from one camera frame. */
     function detectGesture(now){
@@ -264,7 +257,7 @@
       if(video.readyState<2||video.currentTime===lastVideoTime||now-lastDetection<100)return;
       lastVideoTime=video.currentTime;lastDetection=now;
       let hand;
-      try{hand=handLandmarker.detectForVideo(video,now).landmarks[0]}catch(error){gestureStatus.textContent='手势识别中断，请重新开启';stopGestures();gestureStatus.textContent='手势识别中断，请重新开启';return}
+      try{hand=handLandmarker.detectForVideo(video,now).landmarks[0]}catch(error){stopGestures();gestureStatus.textContent='手势识别中断，请刷新页面重试';return}
       if(!hand){gestureStatus.textContent='请将手掌放入镜头';return}
       /** Measure the normalized distance between two detected hand landmarks. */
       const distance=(a,b)=>Math.hypot(hand[a].x-hand[b].x,hand[a].y-hand[b].y);
@@ -275,18 +268,17 @@
     }
     /** Request camera access and start on-device hand tracking. */
     async function startGestures(){
-      if(starting||gestureActive)return;starting=true;gestureButton.disabled=true;gestureStatus.textContent='正在准备手势识别，请允许使用摄像头…';
+      if(starting||gestureActive)return;starting=true;gestureStatus.textContent='正在准备手势识别，请允许使用摄像头…';
       try{
         if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia)throw new Error('当前浏览器不支持摄像头，请使用 HTTPS 页面');
         stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});video.srcObject=stream;await video.play();
         const {FilesetResolver,HandLandmarker}=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21/+esm');
         const vision=await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21/wasm');
         handLandmarker=await HandLandmarker.createFromOptions(vision,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task'},runningMode:'VIDEO',numHands:1});
-        gestureActive=true;lastVideoTime=-1;lastDetection=0;gestureButton.textContent='关闭手势控制';gestureStatus.textContent='张手散开 · 握拳复原';requestAnimationFrame(detectGesture);
+        gestureActive=true;lastVideoTime=-1;lastDetection=0;gestureStatus.textContent='张手散开 · 握拳复原';requestAnimationFrame(detectGesture);
       }catch(error){stopGestures();gestureStatus.textContent=error.name==='NotAllowedError'?'请在浏览器设置中允许使用摄像头':'手势启动失败，请检查网络或摄像头权限'}
-      finally{starting=false;gestureButton.disabled=false}
+      finally{starting=false}
     }
-    gestureButton.addEventListener('click',()=>gestureActive?stopGestures():startGestures());
     addEventListener('pagehide',stopGestures);
     addEventListener('pagehide',stopMusic);
   </script>
