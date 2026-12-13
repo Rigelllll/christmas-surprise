@@ -244,7 +244,7 @@
     },{once:true});
     revealMemories.addEventListener('click',()=>{
       document.body.classList.add('memories-visible');revealMemories.hidden=true;
-      playing=true;requestAnimationFrame(animate);
+      playing=true;requestAnimationFrame(animate);startGestures();
     },{once:true});
 
     const gestureButton=document.getElementById('gesture-toggle');
