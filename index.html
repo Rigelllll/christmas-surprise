@@ -11,10 +11,10 @@
     body{font-family:'Noto Serif SC',serif} canvas{display:block;position:absolute;inset:0;touch-action:none}
     .veil{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 47%,transparent 25%,rgba(8,4,14,.38) 100%)}
     .top{position:absolute;top:30px;left:0;right:0;text-align:center;letter-spacing:.32em;font:10px sans-serif;color:#e7c8be;opacity:.8}
-    .message{position:absolute;bottom:6%;left:0;right:0;text-align:center;pointer-events:none;text-shadow:0 2px 20px #15050d}
+    .message{position:absolute;bottom:6%;left:0;right:0;text-align:center;pointer-events:none;text-shadow:0 2px 5px #200914,0 2px 18px #200914}
     h1{font:italic 500 clamp(42px,7vw,80px)/.95 'Cormorant Garamond',Georgia,serif;margin:0;color:#fff0e8}
-    .message p{font-size:clamp(13px,2vw,16px);letter-spacing:.23em;color:#f2d3cf;margin:16px 0 0}
-    .message .wish{font-size:clamp(12px,1.7vw,14px);letter-spacing:.1em;color:#e9c4c6;margin:10px 16px 0}
+    .message p{font-size:clamp(13px,2vw,16px);letter-spacing:.23em;color:#fff5f2;margin:16px 0 0}
+    .message .wish{font-size:clamp(12px,1.7vw,14px);letter-spacing:.1em;color:#fff3f1;margin:10px 16px 0}
     .hint{position:absolute;bottom:20px;right:25px;font:11px sans-serif;letter-spacing:.12em;color:#cdb7bf;opacity:.65}
     .loading{position:absolute;inset:0;display:grid;place-items:center;background:#090611;letter-spacing:.2em;font-size:13px;transition:opacity 1s}
     .loading.hide{opacity:0;pointer-events:none} @media(max-width:600px){.top{top:22px}.hint{bottom:12px;right:12px;font-size:9px}.message{bottom:8%}}
@@ -45,6 +45,30 @@
     scene.add(new THREE.AmbientLight(0xe7b3ba,1.5));
     const light=new THREE.PointLight(0xffd0a8,90,35); light.position.set(4,8,7); scene.add(light);
     const tree=new THREE.Group(); scene.add(tree); tree.position.y=-3.4;
+    // A shallow snow island anchors the tree without filling the whole background.
+    const island=new THREE.Mesh(new THREE.CylinderGeometry(3.9,3.65,.16,64),new THREE.MeshStandardMaterial({color:0x8f7289,roughness:.95}));
+    island.position.y=-3.53;scene.add(island);
+    const snowcap=new THREE.Mesh(new THREE.CylinderGeometry(3.82,3.9,.09,64),new THREE.MeshStandardMaterial({color:0xf2dce4,roughness:.8,emissive:0x6c3547,emissiveIntensity:.3}));
+    snowcap.position.y=-3.41;scene.add(snowcap);
+    const edgeLights=[];
+    for(let i=0;i<180;i++){const a=i/180*Math.PI*2;edgeLights.push(Math.cos(a)*3.9,-3.44,Math.sin(a)*3.9)}
+    const edgeGeometry=new THREE.BufferGeometry();edgeGeometry.setAttribute('position',new THREE.Float32BufferAttribute(edgeLights,3));
+    scene.add(new THREE.Points(edgeGeometry,new THREE.PointsMaterial({color:0xffbfce,size:.11,transparent:true,opacity:.8,blending:THREE.AdditiveBlending,depthWrite:false})));
+    /** Place a ribbon-wrapped present on the snowy island. */
+    function addPresent(x,z,size,boxColor,turn){
+      const gift=new THREE.Group();gift.position.set(x,-3.36,z);gift.rotation.y=turn;
+      const boxMat=new THREE.MeshStandardMaterial({color:boxColor,roughness:.48,metalness:.18});
+      const ribbonMat=new THREE.MeshStandardMaterial({color:0xffdfb4,roughness:.3,metalness:.5});
+      const box=new THREE.Mesh(new THREE.BoxGeometry(size,size*.72,size),boxMat);box.position.y=size*.36;gift.add(box);
+      const lid=new THREE.Mesh(new THREE.BoxGeometry(size*1.07,size*.13,size*1.07),boxMat);lid.position.y=size*.76;gift.add(lid);
+      const strip1=new THREE.Mesh(new THREE.BoxGeometry(size*.15,size*.86,size*1.08),ribbonMat);strip1.position.y=size*.4;gift.add(strip1);
+      const strip2=new THREE.Mesh(new THREE.BoxGeometry(size*1.08,size*.86,size*.15),ribbonMat);strip2.position.y=size*.4;gift.add(strip2);
+      const bowGeometry=new THREE.TorusGeometry(size*.14,size*.025,6,20);
+      for(const side of [-1,1]){const bow=new THREE.Mesh(bowGeometry,ribbonMat);bow.position.set(side*size*.12,size*.88,0);bow.rotation.set(Math.PI/2,0,side*.4);gift.add(bow)}
+      scene.add(gift);
+    }
+    addPresent(-3.15,.2,.75,0x8e304f,.35);addPresent(-2.55,1.5,.5,0xc57982,-.4);
+    addPresent(3.05,.4,.7,0xba6277,-.3);addPresent(2.5,1.65,.48,0x84515f,.45);
     const needles=[]; const colors=[]; const color=new THREE.Color();
     // Each bough is a three-dimensional spray of short needles, layered from top to bottom.
     for(let layer=0;layer<26;layer++){
